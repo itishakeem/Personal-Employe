@@ -1,0 +1,12 @@
+# Credentials - NEVER commit
+credentials.json
+token.json
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db
