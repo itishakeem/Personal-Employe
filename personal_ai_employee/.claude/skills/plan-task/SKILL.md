@@ -1,7 +1,9 @@
-# Plan Task Skill
+---
+name: plan-task
+description: Given a task file and its original content, generate a structured JSON execution plan. Use when a new task file appears in vault/Needs_Action/ or as Stage 2 of the orchestrator pipeline before any skill execution happens.
+---
 
-## Description
-Given a task file and its original content, generate a structured JSON execution plan that determines what type of task it is, its complexity, and what skills and steps are needed.
+# Plan Task
 
 ## When to Use
 - When a new task file appears in `vault/Needs_Action/`
@@ -17,7 +19,7 @@ Given a task file and its original content, generate a structured JSON execution
 
 ```json
 {
-  "task_type": "email_draft|meeting_schedule|file_summary|research|budget_review|other",
+  "task_type": "email_draft|meeting_schedule|file_summary|research|budget_review|linkedin_post|social_media_post|other",
   "complexity": "low|medium|high",
   "requires_skill": true,
   "skills_needed": ["analyze_file", "summarize_text"],
@@ -25,10 +27,10 @@ Given a task file and its original content, generate a structured JSON execution
 }
 ```
 
-## Available Skills
-- `analyze_file` — Analyze file metadata and content structure
-- `summarize_text` — Summarize text content with key metrics
-- `update_ui` — Update the vault Dashboard with task status
+## Available Skills (Python module names for orchestrator routing)
+- `analyze_file` - Analyze file metadata and content structure
+- `summarize_text` - Summarize text content with key metrics
+- `update_ui` - Update the vault Dashboard with task status
 
 ## Rules
 - Always return valid JSON, no markdown or explanation

@@ -1,6 +1,7 @@
 # Credentials - NEVER commit
 credentials.json
 token.json
+linkedIn.txt
 .env
 
 # Python

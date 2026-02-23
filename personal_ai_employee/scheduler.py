@@ -37,6 +37,10 @@ SERVICES = {
         "description": "Gmail Watcher (requires credentials.json)",
         "optional": True,
     },
+    "linkedin_watcher": {
+        "script": PROJECT_ROOT / "watchers" / "linkedin_watcher.py",
+        "description": "LinkedIn Watcher (auto-post generation + inbox scan)",
+    },
     "approval_watcher": {
         "script": PROJECT_ROOT / "watchers" / "approval_watcher.py",
         "description": "HITL Approval Watcher (vault/Approved)",
@@ -149,7 +153,10 @@ def main():
     for name, config in SERVICES.items():
         if config.get("optional"):
             # Check if dependencies exist
-            if name == "gmail_watcher" and not (PROJECT_ROOT / "credentials.json").exists():
+            if name == "gmail_watcher" and not (
+                (PROJECT_ROOT / "credentials.json").exists()
+                or (PROJECT_ROOT.parent / "credentials.json").exists()
+            ):
                 logger.info(f"Skipping {name} (credentials.json not found)")
                 continue
         start_service(name, config)

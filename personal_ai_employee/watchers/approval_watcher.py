@@ -2,9 +2,10 @@
 # Silver Tier - Approval Watcher (Human-in-the-Loop)
 # Monitors vault/Approved/ for files moved there by the human.
 # When an approved file is detected, executes the approved action
-# (e.g., sends an email via the MCP server) and moves to Done.
+# (e.g., sends an email via the MCP server, posts to LinkedIn) and moves to Done.
 
 import os
+import re
 import sys
 import time
 import logging
@@ -20,7 +21,7 @@ REJECTED_DIR = PROJECT_ROOT / "vault" / "Rejected"
 DONE_DIR = PROJECT_ROOT / "vault" / "Done"
 LOGS_DIR = PROJECT_ROOT / "vault" / "Logs"
 
-# Add mcp_servers to path so we can import email_server
+# Add mcp_servers to path so we can import servers
 MCP_DIR = PROJECT_ROOT / "mcp_servers"
 if str(MCP_DIR) not in sys.path:
     sys.path.insert(0, str(MCP_DIR))
@@ -47,6 +48,27 @@ def parse_frontmatter(content):
     return frontmatter
 
 
+def extract_post_content(content):
+    """Extract LinkedIn post content from approval file markdown."""
+    # Try to find content between "## LinkedIn Post Draft" and the next "---"
+    match = re.search(
+        r"## LinkedIn Post Draft\s*\n(.*?)(?:\n---|\n## )", content, re.DOTALL
+    )
+    if match:
+        return match.group(1).strip()
+    # Fallback: extract body after frontmatter, before "## Post Details" or "## To Approve"
+    parts = content.split("---", 2)
+    if len(parts) > 2:
+        body = parts[2]
+        # Remove approval/reject instructions
+        for marker in ["## Post Details", "## To Approve", "## To Reject"]:
+            idx = body.find(marker)
+            if idx != -1:
+                body = body[:idx]
+        return body.strip()
+    return ""
+
+
 def execute_approved_action(filepath):
     """Execute the action described in an approved file."""
     content = filepath.read_text(encoding="utf-8")
@@ -69,6 +91,41 @@ def execute_approved_action(filepath):
             logger.info(f"Email action result: {result}")
         except Exception as e:
             logger.error(f"Failed to execute email action: {e}")
+
+    elif action == "social_media_post":
+        try:
+            import linkedin_server
+
+            platform = frontmatter.get("platform", "linkedin")
+            visibility = frontmatter.get("visibility", "PUBLIC")
+
+            if platform == "linkedin":
+                post_content = extract_post_content(content)
+                if not post_content:
+                    logger.error("Could not extract post content from approval file")
+                else:
+                    result = linkedin_server.post_to_linkedin(post_content, visibility)
+                    logger.info(f"LinkedIn post result: {result}")
+            else:
+                logger.warning(f"Unsupported social media platform: {platform}")
+        except Exception as e:
+            logger.error(f"Failed to execute social media action: {e}")
+
+    elif action == "email_draft":
+        # email_draft tasks that got approved — treat as send_email
+        try:
+            import email_server
+
+            to = frontmatter.get("to", "")
+            subject = frontmatter.get("subject", "")
+            body_match = content.split("---", 2)
+            body = body_match[2].strip() if len(body_match) > 2 else ""
+
+            result = email_server.send_email(to, subject, body)
+            logger.info(f"Email draft approved and sent: {result}")
+        except Exception as e:
+            logger.error(f"Failed to execute approved email draft: {e}")
+
     else:
         logger.warning(f"Unknown action type: {action}")
 

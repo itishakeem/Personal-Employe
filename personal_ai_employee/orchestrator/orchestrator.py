@@ -26,7 +26,12 @@ DASHBOARD_PATH = PROJECT_ROOT / "vault" / "Dashboard.md"
 PENDING_APPROVAL_DIR = PROJECT_ROOT / "vault" / "Pending_Approval"
 
 # Actions that require human approval before execution
-SENSITIVE_TASK_TYPES = {"email_draft", "payment", "social_media_post"}
+SENSITIVE_TASK_TYPES = {"email_draft", "payment", "social_media_post", "linkedin_post"}
+
+# Add mcp_servers to path so we can import them for LinkedIn posting
+MCP_DIR = PROJECT_ROOT / "mcp_servers"
+if str(MCP_DIR) not in sys.path:
+    sys.path.insert(0, str(MCP_DIR))
 
 logging.basicConfig(
     level=logging.INFO,
@@ -181,7 +186,7 @@ Move this file to `vault/Rejected/` folder.
 
 
 def update_dashboard(task_name, plan, skills_used):
-    """Append a completed task entry to Dashboard.md."""
+    """Append a completed task entry to Dashboard.md under Recently Completed Tasks."""
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     task_type = plan.get("task_type", "unknown")
     skills_str = ", ".join(skills_used) if skills_used else "none"
@@ -194,8 +199,25 @@ def update_dashboard(task_name, plan, skills_used):
 
     if DASHBOARD_PATH.exists():
         current = DASHBOARD_PATH.read_text(encoding="utf-8")
+        # Update the Last Updated timestamp
+        current = re.sub(
+            r"\*\*Last Updated:\*\* .*",
+            f"**Last Updated:** {timestamp}",
+            current,
+        )
     else:
-        current = "# AI Employee Dashboard\n"
+        current = (
+            "# AI Employee Dashboard\n\n"
+            "## System Status\n"
+            "- **Tier:** Silver\n"
+            "- **Status:** Online\n"
+            f"- **Last Updated:** {timestamp}\n\n"
+            "## Pending Messages\n"
+            "- No pending messages\n\n"
+            "## Active Tasks\n"
+            "- No active tasks\n\n"
+            "## Recently Completed Tasks\n"
+        )
 
     DASHBOARD_PATH.write_text(current + entry, encoding="utf-8")
     logger.info("Dashboard updated")
@@ -240,7 +262,7 @@ ORIGINAL FILE ({original_filename}):
 {original_content}
 
 Return ONLY this JSON (no markdown, no explanation, no code blocks):
-{{"task_type": "email_draft|meeting_schedule|file_summary|research|budget_review|other", "complexity": "low|medium|high", "requires_skill": true/false, "skills_needed": [], "execution_steps": ["step1", "step2"]}}"""
+{{"task_type": "email_draft|meeting_schedule|file_summary|research|budget_review|linkedin_post|social_media_post|other", "complexity": "low|medium|high", "requires_skill": true/false, "skills_needed": [], "execution_steps": ["step1", "step2"]}}"""
 
     response = call_claude(prompt)
 
@@ -268,8 +290,35 @@ Return ONLY this JSON (no markdown, no explanation, no code blocks):
     needs_approval = plan.get("task_type", "") in SENSITIVE_TASK_TYPES
 
     if needs_approval:
-        logger.info(f"[3/5] Sensitive action detected — creating approval request")
-        create_approval_request(task_name, plan)
+        task_type = plan.get("task_type", "")
+        logger.info(f"[3/5] Sensitive action detected ({task_type}) — creating approval request")
+
+        if task_type in ("linkedin_post", "social_media_post"):
+            # Use LinkedIn MCP server to create a proper draft with post content
+            try:
+                import linkedin_server
+
+                post_content = plan.get("post_content", "")
+                if not post_content:
+                    # Generate post content via Claude
+                    # Use original_content (user's actual prompt) if available
+                    user_prompt = original_content if original_content else task_content
+                    post_prompt = (
+                        f"Write a LinkedIn post based on these instructions:\n\n"
+                        f"{user_prompt}\n\n"
+                        f"Company Rules:\n{handbook_content}\n\n"
+                        f"Return ONLY the post text, no JSON, no markdown formatting, "
+                        f"no code blocks. Follow the user's instructions exactly."
+                    )
+                    post_content = call_claude(post_prompt)
+
+                linkedin_server.draft_linkedin_post(post_content)
+                logger.info("[3/5] LinkedIn post draft created for approval")
+            except Exception as e:
+                logger.error(f"LinkedIn draft failed, falling back to generic approval: {e}")
+                create_approval_request(task_name, plan)
+        else:
+            create_approval_request(task_name, plan)
     elif plan.get("requires_skill"):
         logger.info(f"[3/5] Executing skills: {plan.get('skills_needed', [])}")
         skill_results = run_skills(

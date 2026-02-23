@@ -1,11 +1,13 @@
-# Summarize Text Skill
+---
+name: summarize-text
+description: Produce a structured summary of text content including key metrics, extracted key lines, and sentence-level analysis. Use when a task requires understanding the content of a text file or when the orchestrator plan includes summarize-text in skills_needed.
+---
 
-## Description
-Produce a structured summary of text content including key metrics, extracted key lines, and sentence-level analysis.
+# Summarize Text
 
 ## When to Use
 - When a task requires understanding the content of a text file
-- When the orchestrator plan includes `summarize_text` in `skills_needed`
+- When the orchestrator plan includes `summarize-text` in `skills_needed`
 - When preparing a brief for the Dashboard or Logs
 
 ## Instructions
@@ -17,7 +19,7 @@ Produce a structured summary of text content including key metrics, extracted ke
 
 ```json
 {
-  "skill": "summarize_text",
+  "skill": "summarize-text",
   "filename": "<name>",
   "total_lines": 0,
   "total_words": 0,

@@ -24,9 +24,16 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = PROJECT_ROOT.parent  # outer repo root where credentials.json lives
 NEEDS_ACTION_DIR = PROJECT_ROOT / "vault" / "Needs_Action"
-CREDENTIALS_PATH = PROJECT_ROOT / "credentials.json"
-TOKEN_PATH = PROJECT_ROOT / "token.json"
+
+# credentials.json may be in PROJECT_ROOT or REPO_ROOT (outer directory)
+if (PROJECT_ROOT / "credentials.json").exists():
+    CREDENTIALS_PATH = PROJECT_ROOT / "credentials.json"
+    TOKEN_PATH = PROJECT_ROOT / "token.json"
+else:
+    CREDENTIALS_PATH = REPO_ROOT / "credentials.json"
+    TOKEN_PATH = REPO_ROOT / "token.json"
 
 CHECK_INTERVAL = 120  # seconds between checks
 SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]

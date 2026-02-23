@@ -1,7 +1,9 @@
-# Approval Workflow Skill
+---
+name: approval-workflow
+description: Handle human-in-the-loop approval for sensitive actions like sending emails, making payments, or posting to social media. Creates an approval request file in vault/Pending_Approval/ and waits for human review before execution.
+---
 
-## Description
-Handle human-in-the-loop approval for sensitive actions. Instead of executing directly, create an approval request file and wait for human to approve or reject.
+# Approval Workflow
 
 ## When to Use
 - When an action involves sending emails to new contacts

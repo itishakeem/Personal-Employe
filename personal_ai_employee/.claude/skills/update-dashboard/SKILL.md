@@ -1,7 +1,9 @@
-# Update Dashboard Skill
+---
+name: update-dashboard
+description: Update the vault Dashboard.md with current task status, skills used, and completion timestamp. Use after a task has been fully processed by the orchestrator at Stage 5 (Finalize).
+---
 
-## Description
-Update the vault Dashboard.md with current task status, skills used, and completion timestamp.
+# Update Dashboard
 
 ## When to Use
 - After a task has been fully processed by the orchestrator
